@@ -64,15 +64,33 @@ export function leerCalendario(crudo) {
 const medianoche = (ms) => { const p = partes(ms); return p.h === 0 && p.min === 0; };
 const limite = (e) => (e.tipo === "entrega" && medianoche(e.at) ? e.at - 60000 : e.at);
 
+// Exámenes y periodos del curso: vienen de fechas.json, en el repositorio privado, con hora de Madrid.
+const local = (s) => aUTC(...s.split(/[-T:]/).map(Number));
+export function leerFechas(j) {
+  const examenes = (j.examenes ?? []).map((x) => ({ id: x.id, tipo: "examen", titulo: x.titulo, at: local(x.inicio), fin: local(x.fin), aula: x.aula }));
+  if (examenes.some((e) => !Number.isFinite(e.at) || !Number.isFinite(e.fin))) throw new Error("fechas");
+  return { examenes, periodos: j.periodos ?? [] };
+}
+export function periodo(periodos, ahora) {
+  const p = partes(ahora), dos = (n) => String(n).padStart(2, "0"), hoy = `${p.a}-${dos(p.m)}-${dos(p.d)}`;
+  const x = periodos.find((q) => q.desde <= hoy && hoy <= q.hasta);
+  if (!x) return "";
+  if (x.desde === x.hasta) return x.texto;
+  return x.hasta === hoy ? `${x.texto}, último día` : `${x.texto} hasta el ${fMes.format(local(x.hasta + "T12:00"))}`;
+}
+
 export function vigente(e, ahora) {
+  if (e.tipo === "examen") return e.fin > ahora;
   if (e.tipo === "entrega" || e.tipo === "abre") return e.at > ahora;
   return e.fin > ahora || numDia(e.at) >= numDia(ahora);
 }
 
 const f = (o) => new Intl.DateTimeFormat("es-ES", { timeZone: ZONA, ...o });
 const fDia = f({ weekday: "long", day: "numeric", month: "long" });
+const fMes = f({ day: "numeric", month: "long" });
 const fHora = f({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 export const hora = (ms) => fHora.format(ms);
+const alas = (ms) => { const p = partes(ms); return `${p.h === 1 ? "a la" : "a las"} ${p.h}:${String(p.min).padStart(2, "0")}`; };
 export const diaLargo = (ms) => fDia.format(ms).replace(",", "");
 export const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -86,15 +104,15 @@ export function describir(e, ahora) {
   else if (dias === 1) [n, unidad] = ["1", "día"];
   else if (queda >= 3600000) [n, unidad] = [String(Math.floor(queda / 3600000)), "h"];
   else if (queda > 0) [n, unidad] = [String(Math.max(1, Math.floor(queda / 60000))), "min"];
-  else [n, unidad] = ["Hoy", ""];
+  else [n, unidad] = [e.tipo === "examen" ? "Ahora" : "Hoy", ""];
   const dia = dias === 0 ? "hoy" : dias === 1 ? "mañana" : "el " + diaLargo(lim);
   let cuando;
   if (e.tipo === "entrega") {
     cuando = medianoche(e.at)
       ? (dias === 0 ? "Hasta esta noche" : dias === 1 ? "Hasta mañana por la noche" : "Hasta la noche del " + diaLargo(lim))
-      : `Hasta ${dia} a las ${hora(e.at)}`;
-  } else if (e.tipo === "abre") cuando = `Se abre ${dia} a las ${hora(e.at)}`;
+      : `Hasta ${dia} ${alas(e.at)}`;
+  } else if (e.tipo === "abre") cuando = `Se abre ${dia} ${alas(e.at)}`;
   else if (dias <= 0 && medianoche(e.at)) cuando = "Todo el día";
-  else cuando = mayus(dia.replace(/^el /, "")) + (medianoche(e.at) ? "" : ` a las ${hora(e.at)}`);
+  else cuando = mayus(dia.replace(/^el /, "")) + (medianoche(e.at) ? "" : ` ${alas(e.at)}`) + (e.aula ? `, aula\u00a0${e.aula.replace(/-/g, "\u2011")}` : "");
   return { n, unidad, cuando, dias, urge: dias <= 2, avance: Math.max(0.03, Math.min(0.97, 1 - dias / 30)) };
 }

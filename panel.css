@@ -35,7 +35,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   letter-spacing: -.045em; font-variant-numeric: tabular-nums; margin-left: -.045em; white-space: nowrap;
 }
 #fecha { font-size: 20px; font-weight: 500; margin-top: 16px; }
-#tiempo { font-size: 17px; color: var(--muted); margin-top: 2px; min-height: 1.35em; }
+#periodo, #tiempo { font-size: 17px; color: var(--muted); margin-top: 2px; }
+#periodo:empty, #tiempo:empty { display: none; }
 
 /* Entregas */
 .entregas { grid-area: entregas; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
@@ -126,6 +127,8 @@ input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--text
   .reloj { padding: 14px 4px 6px; }
   #hora { font-size: min(33.5vw, 22vh); }
   .que { -webkit-line-clamp: 2; }
+  #titulo { font-size: 17px; }
+  #estado { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .primario, .secundario, .redondo { transition: none; } }
 @media (prefers-contrast: more) { :root { --muted: #d6d6d6; --faint: #c4c4c4; } }

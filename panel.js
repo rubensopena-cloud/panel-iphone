@@ -1,4 +1,4 @@
-import { leerCalendario, vigente, describir, hora, diaLargo, mayus, numDia, partes } from "./entregas.js";
+import { leerCalendario, leerFechas, periodo, vigente, describir, hora, diaLargo, mayus, numDia, partes } from "./entregas.js";
 
 const $ = (id) => document.getElementById(id);
 const anfitrion = location.hostname;
@@ -46,6 +46,7 @@ function reloj() {
   const ahora = Date.now();
   $("hora").textContent = hora(ahora);
   $("fecha").textContent = mayus(diaLargo(ahora));
+  $("periodo").textContent = periodo(mem.get("periodos") ?? [], ahora);
   pintarTiempo(); pintarLista(); pintarEstado();
   // Desplaza el panel un par de píxeles cada minuto para no marcar la pantalla.
   const k = Math.floor(ahora / 60000);
@@ -79,7 +80,7 @@ let firma = "";
 function pintarLista(correr = false) {
   const ahora = Date.now();
   const hechas = new Set(mem.get("hechas") ?? []);
-  const todas = (mem.get("entregas") ?? []).filter((e) => vigente(e, ahora)).map((e) => ({ ...e, ...describir(e, ahora), hecha: hechas.has(e.id) }));
+  const todas = [...(mem.get("entregas") ?? []), ...(mem.get("examenes") ?? [])].sort((a, b) => a.at - b.at).filter((e) => vigente(e, ahora)).map((e) => ({ ...e, ...describir(e, ahora), hecha: hechas.has(e.id) }));
   const orden = [...todas.filter((e) => !e.hecha), ...todas.filter((e) => e.hecha)];
   const nueva = JSON.stringify(orden);
   if (nueva === firma && !correr) return pintarVacio(orden);
@@ -121,7 +122,7 @@ function pintarVacio(orden) {
   let s = "";
   if (!listoParaUsar()) s = "Conecta el panel en Ajustes para traer tus entregas de Moodle.";
   else if (!mem.get("sincronizado")) s = "Pulsa Sincronizar para traer tus entregas de Moodle.";
-  else if (!quedan) s = "No te queda nada por entregar en Moodle.";
+  else if (!quedan) s = "No te queda nada pendiente.";
   else if (orden.length === 1) s = "No hay nada más en tu calendario de Moodle.";
   $("vacio").textContent = s; $("vacio").hidden = !s;
 }
@@ -184,13 +185,20 @@ async function leerPorGitHub() {
   }
   throw new Error("tarda");
 }
+async function traerFechas() {
+  if (!mem.get("clave")) return;
+  const r = await gh("/contents/fechas.json?ref=main");
+  if (!r.ok) return;
+  const { examenes, periodos } = leerFechas(await r.json());
+  mem.set("examenes", examenes); mem.set("periodos", periodos); reloj();
+}
 function guardar(ics) {
   const lista = leerCalendario(ics);
   const antes = mem.get("entregas"), clave = (e) => `${e.id}|${e.at}|${e.titulo}`;
   const previas = new Set((antes ?? []).map(clave));
   const nuevas = lista.filter((e) => vigente(e, Date.now()) && !previas.has(clave(e))).length;
   mem.set("entregas", lista); mem.set("sincronizado", Date.now());
-  mem.set("hechas", (mem.get("hechas") ?? []).filter((id) => lista.some((e) => e.id === id)));
+  mem.set("hechas", (mem.get("hechas") ?? []).filter((id) => [...lista, ...(mem.get("examenes") ?? [])].some((e) => e.id === id)));
   aviso = null; pintarLista(true); $("lista").scrollTop = 0;
   avisar(!antes ? "Entregas al día" : nuevas === 0 ? "Sin cambios en Moodle" : nuevas === 1 ? "1 entrega nueva o cambiada" : `${nuevas} entregas nuevas o cambiadas`);
 }
@@ -211,9 +219,10 @@ async function sincronizar() {
   // El portapapeles hay que pedirlo dentro del mismo toque.
   const lectura = porPegar ? Promise.resolve(navigator.clipboard?.readText?.()).then((t) => { if (!t) throw 0; return t; }).catch(() => { throw new Error("portapapeles"); }) : leerPorGitHub();
   if (!porPegar) pedirTiempo().then(pintarTiempo, () => {});
+  const fechas = traerFechas().catch(() => {});
   porPegar = false; ocupado = Date.now(); boton();
   const cuenta = setInterval(boton, 1000);
-  try { guardar(await lectura); }
+  try { const ics = await lectura; await fechas; guardar(ics); }
   catch (e) { avisar(FALLOS[e.message] ?? "No se ha podido sincronizar. Prueba otra vez.", true); }
   finally { clearInterval(cuenta); ocupado = false; boton(); pintarEstado(); }
 }
@@ -319,7 +328,7 @@ $("form-pegar").addEventListener("submit", (e) => {
   catch { avisar(FALLOS.no_calendario, true); cerrarHoja(); }
 });
 $("borrar").addEventListener("click", () => {
-  for (const k of ["clave", "entregas", "hechas", "sincronizado", "tiempo"]) mem.del(k);
+  for (const k of ["clave", "entregas", "examenes", "periodos", "hechas", "sincronizado", "tiempo"]) mem.del(k);
   aviso = null; firma = ""; pintarAjustes(); reloj(); $("clave-ayuda").textContent = "Borrado. Para usarlo otra vez, guarda una clave nueva.";
 });
 
