@@ -94,25 +94,31 @@ const alas = (ms) => { const p = partes(ms); return `${p.h === 1 ? "a la" : "a l
 export const diaLargo = (ms) => fDia.format(ms).replace(",", "");
 export const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+const fSemana = f({ weekday: "long" });
+const fMesCorto = f({ month: "short" });
+const DE_EXAMEN = /^examen de /i;
+
 // Una entrega «el día 13 a las 00:00» se acaba en realidad la noche del 12: así se cuenta y así se escribe.
 export function describir(e, ahora) {
   const lim = limite(e);
   const dias = numDia(lim) - numDia(ahora);
   const queda = e.at - ahora;
   let n, unidad;
-  if (dias >= 2) [n, unidad] = [String(dias), "días"];
-  else if (dias === 1) [n, unidad] = ["1", "día"];
+  if (dias >= 1) [n, unidad] = [String(dias), dias === 1 ? "día" : "días"];
   else if (queda >= 3600000) [n, unidad] = [String(Math.floor(queda / 3600000)), "h"];
   else if (queda > 0) [n, unidad] = [String(Math.max(1, Math.floor(queda / 60000))), "min"];
   else [n, unidad] = [e.tipo === "examen" ? "Ahora" : "Hoy", ""];
-  const dia = dias === 0 ? "hoy" : dias === 1 ? "mañana" : "el " + diaLargo(lim);
-  let cuando;
-  if (e.tipo === "entrega") {
-    cuando = medianoche(e.at)
-      ? (dias === 0 ? "Hasta esta noche" : dias === 1 ? "Hasta mañana por la noche" : "Hasta la noche del " + diaLargo(lim))
-      : `Hasta ${dia} ${alas(e.at)}`;
-  } else if (e.tipo === "abre") cuando = `Se abre ${dia} ${alas(e.at)}`;
-  else if (dias <= 0 && medianoche(e.at)) cuando = "Todo el día";
-  else cuando = mayus(dia.replace(/^el /, "")) + (medianoche(e.at) ? "" : ` ${alas(e.at)}`) + (e.aula ? `, aula\u00a0${e.aula.replace(/-/g, "\u2011")}` : "");
-  return { n, unidad, cuando, dias, urge: dias <= 2, avance: Math.max(0.03, Math.min(0.97, 1 - dias / 30)) };
+  const semana = dias === 0 ? " hoy" : dias === 1 ? " mañana" : (dias < 7 ? " el " : ", ") + fSemana.format(lim);
+  const sinHora = medianoche(e.at);
+  let detalle;
+  if (e.tipo === "entrega") detalle = `Entrega${semana} hasta las ${hora(lim).replace(/^0/, "")}`;
+  else if (e.tipo === "examen") detalle = `Examen${semana} ${alas(e.at)}`;
+  else if (e.tipo === "abre") detalle = `Se abre${semana.replace(/^, /, " el ")} ${alas(e.at)}`;
+  else detalle = mayus(semana.replace(/^(?:, | el | )/, "")) + (sinHora ? ", todo el día" : ` ${alas(e.at)}`);
+  return {
+    n, unidad, detalle, dias, urge: dias <= 3,
+    lugar: e.aula ? `Aula\u00a0${e.aula.replace(/-/g, "\u2011")}` : "",
+    nombre: e.tipo === "examen" ? mayus(e.titulo.replace(DE_EXAMEN, "")) : e.titulo,
+    dia: String(partes(lim).d), mes: fMesCorto.format(lim).replace(".", "").slice(0, 3),
+  };
 }

@@ -1,0 +1,73 @@
+/* Pomodoro a pantalla completa. Cálido para concentrarse, fresco para descansar. */
+#foco {
+  --tono: #ff7d6b; --sobre: #2b0703; --surco: #2e1a18;
+  position: fixed; inset: 0; background: #000; will-change: clip-path; outline: none;
+}
+#foco[data-color=descanso] { --tono: #4fd8b5; --sobre: #02241b; --surco: #12302a; }
+#foco-dentro {
+  position: absolute; inset: 0; padding: var(--sup) var(--der) var(--inf) var(--izq);
+  display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); gap: 26px; align-items: center;
+}
+.anillo { position: relative; height: 100%; min-height: 0; display: grid; place-items: center; }
+.anillo > svg { width: 100%; height: 100%; max-height: 326px; }
+.anillo circle { fill: none; stroke-width: 26; stroke-linecap: round; }
+.anillo .fondo { stroke: var(--surco); transition: stroke .8s; }
+.centro { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; }
+#cifra { font: 600 74px/1 var(--redonda); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+#bajo-cifra { font-size: 16px; color: var(--suave); margin-top: 4px; font-variant-numeric: tabular-nums; }
+[data-fase=listo] #cifra, [data-fase=vuelve] #cifra { font-size: 88px; }
+[data-fase=listo] #bajo-cifra { color: #4fd8b5; font-weight: 500; }
+.visto { display: none; width: 104px; height: 104px; fill: none; stroke: var(--tono); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+[data-fase=hecho] .centro p { display: none; }
+[data-fase=hecho] .visto { display: block; }
+[data-fase=hecho] .visto path { stroke-dasharray: 90; animation: trazar .5s .15s cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes trazar { from { stroke-dashoffset: 90; opacity: 0; } to { stroke-dashoffset: 0; opacity: 1; } }
+
+.lado { min-width: 0; }
+.bloque { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+#foco h2 { font-size: 28px; letter-spacing: -.02em; line-height: 1.15; padding-right: 60px; }
+.suave { font-size: 16px; color: var(--suave); margin-top: 3px; }
+[data-ver="listo"] .suave { padding-right: 60px; }
+
+.ritmos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ritmos button { border-radius: 20px; background: var(--tarjeta); padding: 9px 6px 10px; text-align: center; display: grid; transition: background-color .25s, color .25s; will-change: transform; }
+.ritmos b { font: 600 32px/1.05 var(--redonda); letter-spacing: -.025em; }
+.ritmos span { font-size: 13px; color: var(--suave); white-space: nowrap; transition: color .25s; }
+.ritmos [aria-checked=true] { background: var(--tono); color: var(--sobre); }
+.ritmos [aria-checked=true] span { color: var(--sobre); }
+#para { font-size: 15px; color: var(--suave); margin-top: -4px; min-height: 1.35em; }
+
+#temas { display: flex; gap: 8px; overflow-x: auto; margin: 0 calc(-1 * var(--der)) 0 0; padding: 0 var(--der) 0 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+#temas::-webkit-scrollbar { display: none; }
+#temas button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--tarjeta); color: var(--suave); font-weight: 600; white-space: nowrap; transition: background-color .25s, color .25s; }
+#temas button span { font-weight: 400; margin-left: 7px; }
+#temas [aria-checked=true] { background: var(--mas-alto); color: var(--texto); }
+
+.grande { min-height: 54px; padding: 0 22px; border-radius: 999px; background: var(--alto); font-size: 18px; font-weight: 600; letter-spacing: -.01em; text-align: center; white-space: nowrap; will-change: transform; transition: background-color .5s, color .5s; }
+.grande.color { background: var(--tono); color: var(--sobre); }
+.botones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.enlace-boton { min-height: 44px; justify-self: center; color: var(--suave); font-weight: 600; padding: 0 16px; }
+
+/* Sesiones hasta el descanso largo */
+#serie { display: flex; gap: 8px; padding: 4px 0; }
+#serie i { width: 13px; height: 13px; border-radius: 50%; background: var(--mas-alto); }
+#serie .si { background: var(--tono); }
+#serie .va { background: transparent; box-shadow: inset 0 0 0 3.5px var(--tono); }
+
+#cerrar-foco { position: absolute; top: var(--sup); right: var(--der); width: 44px; height: 44px; min-height: 0; background: var(--tarjeta); color: var(--suave); }
+#foco .parado #cifra, #foco.parado #cifra { color: var(--suave); }
+#foco.parado #arco { opacity: .5 !important; }
+
+/* En marcha y sin tocar: queda el tiempo, lo demás se apaga */
+#foco .botones, #foco #cerrar-foco, #foco #serie, #foco .suave { transition: opacity .9s; }
+#foco.calma :is(.botones, #cerrar-foco) { opacity: .28; }
+#foco.calma :is(#serie, .suave) { opacity: .6; }
+
+@media (orientation: portrait) {
+  #foco-dentro { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 18px; padding-top: calc(var(--sup) + 50px); }
+  .bloque { gap: 16px; }
+  #foco h2, [data-ver="listo"] .suave { padding-right: 0; }
+  .lado { text-align: center; } #serie { justify-content: center; }
+  .grande { min-height: 58px; }
+}
+@media (prefers-reduced-motion: reduce) { [data-fase=hecho] .visto path { animation: none; } }

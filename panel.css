@@ -1,110 +1,104 @@
+/* Panel: colores y superficies del modo oscuro de iOS sobre negro puro, que en una pantalla OLED es luz apagada. */
 :root {
-  --ground: #000; --surface: #111; --raised: #2a2a2a;
-  --text: #fff; --muted: #b4b4b4; --faint: #949494;
-  --accent: #ff8a4c;            /* el tartán de la pista: solo en datos */
-  --negative: #ff6b6f;
-  --radio: 20px; --hueco: 12px;
+  --fondo: #000; --tarjeta: #1c1c1e; --alto: #2c2c2e; --mas-alto: #3a3a3c;
+  --texto: #fff; --suave: #aeaeb2; --tenue: #98989f;
+  --examen: #ff7b72; --entrega: #6cb0ff; --evento: #b8a1ff; --aviso: #ffb340; --mal: #ff7b72;
+  --radio: 24px; --hueco: 12px;
+  --letra: -apple-system, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif;
+  --redonda: ui-rounded, "SF Pro Rounded", Nunito, -apple-system, "Segoe UI", system-ui, sans-serif;
   --izq: max(20px, env(safe-area-inset-left)); --der: max(20px, env(safe-area-inset-right));
-  --sup: max(12px, env(safe-area-inset-top)); --inf: max(12px, env(safe-area-inset-bottom));
+  --sup: max(14px, env(safe-area-inset-top)); --inf: max(14px, env(safe-area-inset-bottom));
   color-scheme: dark;
+  --text: var(--texto); --muted: var(--suave); --faint: var(--tenue); --raised: var(--alto); --surface: var(--tarjeta);
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html, body { height: 100%; background: var(--ground); overflow: hidden; }
+html, body { height: 100%; background: var(--fondo); overflow: hidden; }
 body {
-  color: var(--text); font: 400 15px/1.35 -apple-system, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif;
+  color: var(--texto); font: 400 15px/1.35 var(--letra);
   -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
-h1, h2 { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
-button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+h1, h2 { font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--texto); outline-offset: 3px; }
+button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 #panel {
   position: fixed; inset: 0; display: grid; gap: var(--hueco);
-  grid-template: "reloj entregas" 1fr "pomodoro entregas" auto / minmax(0, 45fr) minmax(0, 55fr);
+  grid-template: "ahora agenda" minmax(0, 1fr) "pie agenda" auto / minmax(0, 45fr) minmax(0, 55fr);
   padding: var(--sup) var(--der) var(--inf) var(--izq);
 }
-.tarjeta { background: var(--surface); border-radius: var(--radio); }
+.tarjeta { background: var(--tarjeta); border-radius: var(--radio); }
 
-/* Reloj */
-.reloj { grid-area: reloj; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-#hora {
-  font: 600 min(13.9vw, 38vh)/.86 -apple-system, "SF Pro Display", Inter, "Segoe UI", system-ui, sans-serif;
-  letter-spacing: -.045em; font-variant-numeric: tabular-nums; margin-left: -.045em; white-space: nowrap;
-}
-#fecha { font-size: 20px; font-weight: 500; margin-top: 16px; }
-#periodo, #tiempo { font-size: 17px; color: var(--muted); margin-top: 2px; }
-#periodo:empty, #tiempo:empty { display: none; }
+/* Ahora */
+.ahora { grid-area: ahora; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding-left: 4px; }
+#hora { font: 600 min(14vw, 38vh)/.84 var(--redonda); letter-spacing: -.04em; font-variant-numeric: tabular-nums; margin-left: -.03em; white-space: nowrap; }
+#fecha { font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin-top: 16px; }
+#periodo { font-size: 16px; color: var(--suave); }
+#periodo:empty { display: none; }
+#tiempo { display: flex; align-items: center; gap: 7px; margin-top: 7px; font-size: 16px; color: var(--suave); white-space: nowrap; }
+#cielo, #cielo svg { width: 24px; height: 24px; display: block; flex: none; }
+#grados { color: var(--texto); font-weight: 600; }
+#tiempo-texto { overflow: hidden; text-overflow: ellipsis; }
 
-/* Entregas */
-.entregas { grid-area: entregas; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.entregas header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 10px 20px; }
-.entregas header > div { min-width: 0; }
-#estado { font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
-#estado.mal { color: var(--negative); }
-#lista { list-style: none; padding: 0 0 8px; overflow-y: auto; flex: 0 1 auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
+/* Agenda */
+.agenda { grid-area: agenda; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.agenda header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 8px 18px; }
+.agenda header > div { min-width: 0; }
+#estado { font-size: 13px; line-height: 1.3; color: var(--tenue); font-variant-numeric: tabular-nums; }
+#estado.mal { color: var(--mal); }
+#lista { list-style: none; padding: 0 0 18px; overflow-y: auto; flex: 0 1 auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 26px), transparent); }
 #lista::-webkit-scrollbar { display: none; }
-#lista button { width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; padding: 9px 20px; }
-#lista button.pulsado { background: #1c1c1c; }
-#lista button:focus-visible { outline-offset: -3px; border-radius: 12px; }
-.que { font-size: 16px; font-weight: 500; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.cuando { font-size: 14px; color: var(--muted); }
-.cuanto { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cuanto b { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
-.cuanto span { font-size: 14px; color: var(--muted); margin-left: 4px; }
-.urge .cuanto b { color: var(--accent); }
+.fila { --tono: var(--evento); width: 100%; display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 8px 18px; }
+.fila.examen { --tono: var(--examen); } .fila.entrega { --tono: var(--entrega); }
+.fila:focus-visible { outline-offset: -3px; border-radius: 16px; }
+/* Hoja de calendario: el color distingue examen de entrega */
+.hoja-dia { height: 54px; border-radius: 13px; background: var(--alto); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.hoja-dia small { font-size: 13px; line-height: 1; font-weight: 700; color: var(--tono); }
+.hoja-dia b { font: 600 26px/1.05 var(--redonda); letter-spacing: -.02em; }
+.hoja-dia svg { width: 28px; height: 28px; color: var(--suave); }
+.cuerpo-fila { min-width: 0; display: grid; }
+.cuerpo-fila strong { font-size: 17px; font-weight: 600; line-height: 1.22; letter-spacing: -.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cuerpo-fila span { font-size: 14px; line-height: 1.3; color: var(--suave); }
+.faltan { text-align: right; display: grid; justify-items: end; }
+.faltan b { font: 600 27px/1 var(--redonda); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.faltan small { font-size: 13px; line-height: 1.2; color: var(--suave); }
+.urge .faltan b { color: var(--aviso); }
+.hecha strong { color: var(--tenue); font-weight: 500; }
+.hecha .cuerpo-fila span { color: var(--tenue); }
+#vacio { padding: 8px 18px 20px; font-size: 16px; color: var(--suave); max-width: 36ch; }
 
-/* La recta: el punto corre hacia la meta durante los 30 días previos a la entrega */
-.recta { grid-column: 1 / -1; position: relative; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--raised); }
-.recta::after { content: ""; position: absolute; right: 0; top: -4px; width: 2px; height: 12px; border-radius: 1px; background: var(--text); }
-.recta i { position: absolute; inset: 0; border-radius: 2px; background: var(--accent); transform-origin: 0 50%; transform: scaleX(var(--p)); }
-.recta u { position: absolute; inset: 0; transform: translateX(calc(var(--p) * 100%)); }
-.recta u::before { content: ""; position: absolute; left: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+/* Pie: pomodoro y ajustes */
+.pie { grid-area: pie; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+#abrir-foco { --tono: #ff7d6b; display: flex; align-items: center; gap: 13px; padding: 11px 16px 11px 12px; min-height: 68px; will-change: transform; }
+#abrir-foco[data-color=descanso] { --tono: #4fd8b5; }
+#abrir-foco svg { width: 46px; height: 46px; }
+#abrir-foco circle { stroke: var(--alto); stroke-width: 7; }
+#mini { stroke: var(--tono) !important; stroke-dasharray: 100 100; }
+#abrir-foco > span { min-width: 0; display: grid; }
+#abrir-foco strong { font-size: 17px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#abrir-foco > span > span { font-size: 14px; color: var(--suave); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* La siguiente entrega manda */
-.primera .que { font-size: 22px; font-weight: 600; letter-spacing: -.015em; line-height: 1.18; -webkit-line-clamp: 2; }
-.primera > div:first-child { display: contents; }
-.primera .que { grid-area: 1 / 1; }
-.primera .cuanto { grid-area: 1 / 2; }
-.primera .cuando { grid-area: 2 / 1 / auto / -1; font-size: 16px; margin-top: 4px; }
-.primera .cuanto b { font-size: 46px; line-height: 1; letter-spacing: -.035em; }
-.primera .cuanto span { font-size: 16px; }
-.primera .recta { height: 6px; margin: 16px 0 10px; border-radius: 3px; }
-.primera .recta i { border-radius: 3px; }
-.primera .recta::after { top: -6px; height: 18px; }
-.primera .recta u::before { width: 16px; height: 16px; left: -8px; top: -5px; }
-
-.hecha .que { color: var(--faint); text-decoration: line-through; }
-.hecha .cuando { color: var(--faint); }
-.hecha svg { color: var(--muted); display: block; width: 24px; height: 24px; }
-#vacio { padding: 6px 20px 20px; font-size: 17px; color: var(--muted); max-width: 34ch; }
-
-/* Pomodoro */
-.pomodoro { grid-area: pomodoro; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 10px 10px 18px; }
-.pomodoro .secundario { padding: 0 14px; }
-#fase { font-size: 13px; color: var(--faint); }
-#cuenta { font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.mandos { display: flex; gap: 6px; }
-
-/* Botones: responden al apoyar el dedo, no al soltarlo */
+/* Botones */
 .primario, .secundario, .redondo { min-height: 44px; border-radius: 999px; font-weight: 600; white-space: nowrap; transition: background-color .25s, color .25s; will-change: transform; }
-.primario { background: var(--text); color: #000; padding: 0 18px; }
-.secundario { background: var(--raised); padding: 0 16px; }
-.redondo { background: var(--raised); width: 44px; display: grid; place-items: center; flex: none; }
-.primario[aria-busy=true] { background: var(--raised); color: var(--text); font-variant-numeric: tabular-nums; }
+.primario { background: var(--texto); color: #000; padding: 0 18px; }
+.secundario { background: var(--alto); padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.redondo { background: var(--tarjeta); width: 52px; height: 52px; display: grid; place-items: center; flex: none; }
+#sincronizar { padding: 0 16px 0 13px; font-variant-numeric: tabular-nums; }
+#sincronizar svg { width: 20px; height: 20px; color: var(--entrega); }
+#sincronizar[aria-busy=true] svg { animation: girar 1.1s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
 
-/* Reposo: sin tocarlo un rato, baja el brillo de lo que no cambia para cuidar la OLED */
-.reposo :is(.primario, .secundario, .redondo) { transition-duration: .8s; }
-.reposo #sincronizar { background: var(--raised); color: var(--text); }
-.reposo .pomodoro .secundario, .reposo .redondo { color: var(--faint); background: #1c1c1c; }
+/* Reposo: sin tocarlo un rato, baja el brillo de lo que no cambia para cuidar la pantalla */
+.pie, #sincronizar { transition: opacity .8s; }
+.reposo .pie, .reposo #sincronizar { opacity: .55; }
 
 /* Ajustes */
 #velo { position: fixed; inset: 0; background: #000; opacity: 0; }
 #hoja {
   position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; width: min(100%, 600px); max-height: calc(100% - 10px);
-  display: flex; flex-direction: column; background: #1c1c1c; border-radius: 24px 24px 0 0; transform: translateY(100%); will-change: transform;
+  display: flex; flex-direction: column; background: #1c1c1e; border-radius: 24px 24px 0 0; transform: translateY(100%); will-change: transform;
 }
 #hoja::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 120px; background: inherit; }
 #asa { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 18px 16px 10px 22px; touch-action: none; }
@@ -122,13 +116,13 @@ label { display: block; font-weight: 500; margin-bottom: 8px; }
 input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--text); background: #000; border: 1px solid #5a5a5a; border-radius: 14px; padding: 0 14px; height: 46px; -webkit-user-select: text; user-select: text; }
 #borrar { justify-self: start; }
 
+
 @media (orientation: portrait) {
-  #panel { grid-template: "reloj" auto "entregas" minmax(0, 1fr) "pomodoro" auto / minmax(0, 1fr); --hueco: 16px; }
-  .reloj { padding: 14px 4px 6px; }
-  #hora { font-size: min(33.5vw, 22vh); }
-  .que { -webkit-line-clamp: 2; }
-  #titulo { font-size: 17px; }
+  #panel { grid-template: "ahora" auto "agenda" minmax(0, 1fr) "pie" auto / minmax(0, 1fr); --hueco: 14px; }
+  .ahora { padding: 12px 4px 8px; }
+  #hora { font-size: min(32.5vw, 22vh); }
   #estado { font-size: 12px; }
+  .redondo { width: 60px; height: 60px; }
 }
-@media (prefers-reduced-motion: reduce) { .primario, .secundario, .redondo { transition: none; } }
-@media (prefers-contrast: more) { :root { --muted: #d6d6d6; --faint: #c4c4c4; } }
+@media (prefers-reduced-motion: reduce) { .primario, .secundario, .redondo { transition: none; } #sincronizar[aria-busy=true] svg { animation: none; } }
+@media (prefers-contrast: more) { :root { --suave: #dcdce0; --tenue: #c7c7cc; } }

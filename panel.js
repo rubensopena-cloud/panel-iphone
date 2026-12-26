@@ -1,45 +1,11 @@
+import { $, mem, Muelle, pulsable } from "./base.js";
+import { ICONOS } from "./iconos.js";
+import { iniciarFoco } from "./pomodoro.js";
 import { leerCalendario, leerFechas, periodo, vigente, describir, hora, diaLargo, mayus, numDia, partes } from "./entregas.js";
 
-const $ = (id) => document.getElementById(id);
 const anfitrion = location.hostname;
 const REPO = `${anfitrion.endsWith(".github.io") ? anfitrion.split(".")[0] : "demo"}/panel-datos`;
 const API = `https://api.github.com/repos/${REPO}`;
-const quieto = matchMedia("(prefers-reduced-motion: reduce)");
-
-/* ---------- Memoria del iPhone ---------- */
-const ram = {};
-const mem = {
-  get(k) { try { const v = localStorage.getItem("panel:" + k); return v === null ? ram[k] ?? null : JSON.parse(v); } catch { return ram[k] ?? null; } },
-  set(k, v) { ram[k] = v; try { localStorage.setItem("panel:" + k, JSON.stringify(v)); } catch { /* sin almacenamiento: dura lo que la sesión */ } },
-  del(k) { delete ram[k]; try { localStorage.removeItem("panel:" + k); } catch { /* igual */ } },
-};
-
-/* ---------- Muelle: parte del valor actual y conserva la velocidad ---------- */
-class Muelle {
-  constructor(x, pintar) { this.x = x; this.v = 0; this.meta = x; this.pintar = pintar; this.id = 0; }
-  a(meta, { v, respuesta = 0.35, amortigua = 1, fin } = {}) {
-    this.meta = meta; if (v !== undefined) this.v = v; this.fin = fin;
-    const w = (2 * Math.PI) / respuesta;
-    this.k = w * w; this.c = 2 * amortigua * w;
-    if (quieto.matches) return this.pon(meta), fin?.();
-    if (!this.id) { this.t = performance.now(); this.id = requestAnimationFrame((t) => this.paso(t)); }
-  }
-  pon(x) { cancelAnimationFrame(this.id); this.id = 0; this.x = x; this.v = 0; this.pintar(x); }
-  paso(t) {
-    let dt = Math.min(0.05, (t - this.t) / 1000); this.t = t;
-    for (; dt > 0; dt -= 0.004) { const h = Math.min(dt, 0.004); this.v += (this.k * (this.meta - this.x) - this.c * this.v) * h; this.x += this.v * h; }
-    const cerca = Math.abs(this.meta - this.x);
-    const escala = this.escala ?? 1;
-    if (cerca < 0.001 * escala && Math.abs(this.v) < 0.01 * escala) { this.id = 0; this.x = this.meta; this.v = 0; this.pintar(this.x); this.fin?.(); return; }
-    this.pintar(this.x);
-    this.id = requestAnimationFrame((s) => this.paso(s));
-  }
-}
-for (const b of document.querySelectorAll(".primario, .secundario, .redondo")) {
-  const m = new Muelle(1, (x) => { b.style.transform = x === 1 ? "" : `scale(${x})`; });
-  b.addEventListener("pointerdown", () => m.a(0.94, { respuesta: 0.18 }));
-  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, () => m.a(1, { respuesta: 0.32 }));
-}
 
 /* ---------- Reloj ---------- */
 function reloj() {
@@ -56,7 +22,7 @@ function reloj() {
 }
 
 /* ---------- Tiempo en Madrid ---------- */
-const CIELO = [[0, "despejado"], [1, "casi despejado"], [2, "algo nuboso"], [3, "nublado"], [48, "niebla"], [57, "llovizna"], [67, "lluvia"], [77, "nieve"], [82, "chubascos"], [86, "nieve"], [99, "tormenta"]];
+const CIELO = [[0, "despejado", "sol"], [1, "casi despejado", "sol"], [2, "algo nuboso", "solnube"], [3, "nublado", "nube"], [48, "niebla", "nube"], [57, "llovizna", "lluvia"], [67, "lluvia", "lluvia"], [77, "nieve", "nieve"], [82, "chubascos", "lluvia"], [86, "nieve", "nieve"], [99, "tormenta", "lluvia"]];
 async function pedirTiempo() {
   const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=40.4168&longitude=-3.7038&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FMadrid&forecast_days=1", { cache: "no-store" });
   if (!r.ok) throw new Error("tiempo");
@@ -64,49 +30,44 @@ async function pedirTiempo() {
   mem.set("tiempo", { at: Date.now(), t: Math.round(j.current.temperature_2m), c: j.current.weather_code, max: Math.round(j.daily.temperature_2m_max[0]), min: Math.round(j.daily.temperature_2m_min[0]) });
 }
 function pintarTiempo() {
-  const w = mem.get("tiempo"), ahora = Date.now();
-  let s = "";
-  if (w && numDia(w.at) === numDia(ahora)) {
-    s = `Máxima ${w.max}°, mínima ${w.min}°`;
-    // La temperatura actual solo se enseña mientras lo es.
-    if (ahora - w.at < 7200000) s = `${w.t}° y ${CIELO.find(([c]) => w.c <= c)?.[1] ?? "nubes"}, máx. ${w.max}°`;
-  }
-  $("tiempo").textContent = s;
+  const w = mem.get("tiempo"), ahora = Date.now(), vale = w && numDia(w.at) === numDia(ahora);
+  $("tiempo").hidden = !vale;
+  if (!vale) return;
+  // La temperatura actual solo se enseña mientras lo es.
+  const fresca = ahora - w.at < 7200000;
+  $("cielo").innerHTML = ICONOS[CIELO.find(([c]) => w.c <= c)?.[2] ?? "nube"];
+  $("grados").textContent = fresca ? `${w.t}°` : `${w.max}°`;
+  $("tiempo-texto").textContent = fresca ? `${mayus(CIELO.find(([c]) => w.c <= c)?.[1] ?? "nubes")}, máx. ${w.max}° mín. ${w.min}°` : `Máxima de hoy, mínima ${w.min}°`;
 }
 
 /* ---------- Lista de entregas ---------- */
-const HECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const crear = (tag, clase, texto) => { const x = document.createElement(tag); if (clase) x.className = clase; if (texto !== undefined) x.textContent = texto; return x; };
 let firma = "";
-function pintarLista(correr = false) {
-  const ahora = Date.now();
+export function pendientes(ahora = Date.now()) {
   const hechas = new Set(mem.get("hechas") ?? []);
-  const todas = [...(mem.get("entregas") ?? []), ...(mem.get("examenes") ?? [])].sort((a, b) => a.at - b.at).filter((e) => vigente(e, ahora)).map((e) => ({ ...e, ...describir(e, ahora), hecha: hechas.has(e.id) }));
+  return [...(mem.get("entregas") ?? []), ...(mem.get("examenes") ?? [])].sort((a, b) => a.at - b.at)
+    .filter((e) => vigente(e, ahora)).map((e) => ({ ...e, ...describir(e, ahora), hecha: hechas.has(e.id) }));
+}
+function pintarLista(entrar = false) {
+  const todas = pendientes();
   const orden = [...todas.filter((e) => !e.hecha), ...todas.filter((e) => e.hecha)];
   const nueva = JSON.stringify(orden);
-  if (nueva === firma && !correr) return pintarVacio(orden);
+  if (nueva === firma && !entrar) return pintarVacio(orden);
   firma = nueva;
   const foco = document.activeElement?.dataset?.id;
   $("lista").replaceChildren(...orden.map((e, i) => {
-    const li = document.createElement("li"), b = document.createElement("button");
+    const li = crear("li"), b = crear("button", ["fila", e.tipo, e.hecha && "hecha", e.urge && !e.hecha && "urge"].filter(Boolean).join(" "));
     b.type = "button"; b.dataset.id = e.id; b.setAttribute("aria-pressed", e.hecha);
-    if (e.hecha) b.className = "hecha";
-    else b.className = [i === 0 && "primera", e.urge && "urge"].filter(Boolean).join(" ");
-    const iz = document.createElement("div"), que = document.createElement("p"), cu = document.createElement("p"), de = document.createElement("p");
-    que.className = "que"; que.textContent = e.titulo;
-    cu.className = "cuando"; cu.textContent = e.hecha ? (e.tipo === "entrega" ? "Entregada" : "Hecho") : e.cuando;
-    de.className = "cuanto";
-    if (e.hecha) de.innerHTML = HECHA;
-    else { const n = document.createElement("b"), u = document.createElement("span"); n.textContent = e.n; u.textContent = e.unidad; de.append(n, u); }
-    iz.append(que, cu); b.append(iz, de);
-    if (!e.hecha) {
-      const r = document.createElement("div"); r.className = "recta"; r.setAttribute("aria-hidden", "true");
-      r.append(document.createElement("i"), document.createElement("u"));
-      r.style.setProperty("--p", e.avance);
-      if (correr) { const m = new Muelle(0, (x) => r.style.setProperty("--p", x)); m.a(e.avance, { respuesta: 0.8 }); }
-      b.append(r);
-    }
-    b.addEventListener("pointerdown", () => b.classList.add("pulsado"));
-    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, () => b.classList.remove("pulsado"));
+    const hoja = crear("span", "hoja-dia");
+    if (e.hecha) hoja.innerHTML = ICONOS.hecho;
+    else hoja.append(crear("small", "", e.mes), crear("b", "", e.dia));
+    const cuerpo = crear("span", "cuerpo-fila");
+    cuerpo.append(crear("strong", "", e.nombre), crear("span", "", e.hecha ? (e.tipo === "entrega" ? "Entregada" : "Hecho") : e.detalle));
+    if (e.lugar && !e.hecha) cuerpo.append(crear("span", "", e.lugar));
+    b.append(hoja, cuerpo);
+    if (!e.hecha) { const c = crear("span", "faltan"); c.append(crear("b", "", e.n), crear("small", "", e.unidad)); b.append(c); }
+    if (entrar) { const m = new Muelle(1, (x) => { li.style.opacity = String(1 - x); li.style.transform = x ? `translateY(${x * 14}px)` : ""; }); m.pintar(1); setTimeout(() => m.a(0, { respuesta: 0.45 }), Math.min(i, 5) * 45); }
+    pulsable(b, 0.975);
     b.addEventListener("click", () => {
       const h = new Set(mem.get("hechas") ?? []);
       h.has(e.id) ? h.delete(e.id) : h.add(e.id);
@@ -140,7 +101,7 @@ function pintarEstado() {
   if (aviso) ({ texto: s, mal } = aviso);
   else if (at) {
     const d = numDia(Date.now()) - numDia(at);
-    s = d === 0 ? `Sincronizado hoy a las ${hora(at)}` : d === 1 ? `Sincronizado ayer a las ${hora(at)}` : `Hace ${d} días que no sincronizas`;
+    s = d === 0 ? `Actualizado a las ${hora(at)}` : d === 1 ? `Actualizado ayer, ${hora(at)}` : `Hace ${d} días que no sincronizas`;
   }
   if ($("estado").textContent !== s) $("estado").textContent = s;
   $("estado").classList.toggle("mal", mal);
@@ -204,7 +165,7 @@ function guardar(ics) {
 }
 function boton() {
   const b = $("sincronizar");
-  b.textContent = ocupado ? `Leyendo, ${Math.round((Date.now() - ocupado) / 1000)} s` : porPegar ? "Pegar entregas" : "Sincronizar";
+  $("sincronizar-texto").textContent = ocupado ? `Leyendo, ${Math.round((Date.now() - ocupado) / 1000)} s` : porPegar ? "Pegar" : "Sincronizar";
   b.setAttribute("aria-busy", !!ocupado);
 }
 async function sincronizar() {
@@ -227,39 +188,6 @@ async function sincronizar() {
   finally { clearInterval(cuenta); ocupado = false; boton(); pintarEstado(); }
 }
 $("sincronizar").addEventListener("click", sincronizar);
-
-/* ---------- Pomodoro ---------- */
-const FASES = { foco: ["Concentración", 25 * 60000], pausa: ["Descanso", 5 * 60000] };
-let audio;
-const pomo = () => mem.get("pomo") ?? { fase: "foco", queda: FASES.foco[1], fin: 0 };
-function pitido() {
-  if (!audio) return;
-  for (const s of [0, 0.35, 0.7]) {
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + s;
-    o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.3);
-  }
-}
-function pintarPomo() {
-  let p = pomo();
-  if (p.fin && Date.now() >= p.fin) {
-    const fase = p.fase === "foco" ? "pausa" : "foco";
-    p = { fase, queda: FASES[fase][1], fin: 0 }; mem.set("pomo", p); pitido(); document.body.classList.remove("reposo");
-  }
-  const s = Math.ceil((p.fin ? p.fin - Date.now() : p.queda) / 1000);
-  $("fase").textContent = FASES[p.fase][0];
-  $("cuenta").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-  $("pomo").textContent = p.fin ? "Pausar" : p.queda < FASES[p.fase][1] ? "Seguir" : "Empezar";
-  clearTimeout(pintarPomo.id);
-  if (p.fin) pintarPomo.id = setTimeout(pintarPomo, ((p.fin - Date.now()) % 1000) + 15);
-}
-$("pomo").addEventListener("click", () => {
-  audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.();
-  const p = pomo();
-  mem.set("pomo", p.fin ? { ...p, queda: Math.max(1000, p.fin - Date.now()), fin: 0 } : { ...p, fin: Date.now() + p.queda });
-  pintarPomo();
-});
-$("reinicio").addEventListener("click", () => { mem.set("pomo", { fase: "foco", queda: FASES.foco[1], fin: 0 }); pintarPomo(); });
 
 /* ---------- Hoja de ajustes: sube desde abajo, se arrastra y se puede agarrar a mitad de camino ---------- */
 const hoja = $("hoja"), velo = $("velo");
@@ -343,7 +271,9 @@ async function despierta() { try { bloqueo = await navigator.wakeLock?.request("
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   if (porPegar && Date.now() - porPegar > 600000) porPegar = false;
-  boton(); reloj(); pintarPomo(); despierta();
+  boton(); reloj(); despierta();
 });
-boton(); reloj(); pintarPomo(); actividad();
+for (const b of document.querySelectorAll(".primario, .secundario, .redondo")) pulsable(b);
+iniciarFoco(pendientes);
+boton(); reloj(); actividad();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

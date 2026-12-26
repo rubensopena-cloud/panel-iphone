@@ -16,44 +16,86 @@
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" href="icono-180.png">
 <link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="pomodoro.css">
 </head>
 <body>
 <main id="panel">
-  <section class="reloj" aria-label="Reloj y tiempo">
-    <time id="hora">00:00</time>
+  <section class="ahora" aria-label="Reloj y tiempo">
+    <time id="hora">0:00</time>
     <p id="fecha"></p>
     <p id="periodo"></p>
-    <p id="tiempo"></p>
+    <div id="tiempo" hidden><span id="cielo"></span><b id="grados"></b><span id="tiempo-texto"></span></div>
   </section>
 
-  <section class="tarjeta entregas" aria-labelledby="titulo">
+  <section class="tarjeta agenda" aria-labelledby="titulo">
     <header>
       <div>
-        <h1 id="titulo">Entregas y exámenes</h1>
+        <h1 id="titulo">Próximo</h1>
         <p id="estado" role="status"></p>
       </div>
-      <button id="sincronizar" class="primario" type="button">Sincronizar</button>
+      <button id="sincronizar" class="secundario" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 0 1-13.6 4.4M4.5 12a7.5 7.5 0 0 1 13.6-4.4"/><path d="M18.6 3.6v4.2h-4.2M5.4 20.4v-4.2h4.2"/></svg>
+        <span id="sincronizar-texto">Sincronizar</span>
+      </button>
     </header>
     <ul id="lista"></ul>
     <p id="vacio" hidden></p>
   </section>
 
-  <section class="tarjeta pomodoro" aria-label="Pomodoro">
-    <div>
-      <p id="fase">Concentración</p>
-      <p id="cuenta" role="timer">25:00</p>
-    </div>
-    <div class="mandos">
-      <button id="pomo" class="secundario" type="button">Empezar</button>
-      <button id="reinicio" class="redondo" type="button" aria-label="Reiniciar pomodoro">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.2 7.2A6.5 6.5 0 1 1 3.5 10"/><path d="M3.6 3.4v4h4"/></svg>
-      </button>
-      <button id="ajustes" class="redondo" type="button" aria-label="Ajustes">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h6M13 6h4M3 14h4M11 14h6"/><circle cx="11" cy="6" r="2"/><circle cx="9" cy="14" r="2"/></svg>
-      </button>
-    </div>
+  <section class="pie" aria-label="Pomodoro y ajustes">
+    <button id="abrir-foco" class="tarjeta" type="button" data-color="foco">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17"/><circle id="mini" cx="22" cy="22" r="17" pathLength="100" transform="rotate(-90 22 22)"/></svg>
+      <span><strong id="tarjeta-titulo">Pomodoro</strong><span id="tarjeta-texto"></span></span>
+    </button>
+    <button id="ajustes" class="redondo" type="button" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h8M16.5 8H20M4 16h3.5M12 16h8"/><circle cx="14.2" cy="8" r="2.3"/><circle cx="9.8" cy="16" r="2.3"/></svg>
+    </button>
   </section>
 </main>
+
+<section id="foco" role="dialog" aria-modal="true" aria-label="Pomodoro" data-fase="listo" data-color="foco" tabindex="-1" hidden>
+  <div id="foco-dentro">
+    <div class="anillo">
+      <svg viewBox="0 0 320 320" aria-hidden="true">
+        <defs>
+          <linearGradient id="calido" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset="1" stop-color="#ff5f6d"/></linearGradient>
+          <linearGradient id="fresco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf0c8"/><stop offset="1" stop-color="#2fc6b0"/></linearGradient>
+        </defs>
+        <circle class="fondo" cx="160" cy="160" r="136"/>
+        <g transform="rotate(-90 160 160)"><circle id="arco" stroke="url(#calido)" cx="160" cy="160" r="136"/><circle id="arco-pausa" stroke="url(#fresco)" cx="160" cy="160" r="136"/></g>
+      </svg>
+      <div class="centro">
+        <p id="cifra" role="timer">25</p>
+        <p id="bajo-cifra"></p>
+        <svg class="visto" viewBox="0 0 96 96" aria-hidden="true"><path d="M20 51l19 19 38-42"/></svg>
+      </div>
+    </div>
+
+    <div class="lado">
+      <div data-ver="listo" class="bloque">
+        <div><h2>Pomodoro</h2><p id="resumen" class="suave"></p></div>
+        <div class="ritmos" role="radiogroup" aria-label="Ritmo" aria-describedby="para">
+          <button type="button" role="radio" data-ritmo="25"><b>25</b><span>5 de descanso</span></button>
+          <button type="button" role="radio" data-ritmo="50"><b>50</b><span>10 de descanso</span></button>
+          <button type="button" role="radio" data-ritmo="90"><b>90</b><span>20 de descanso</span></button>
+        </div>
+        <p id="para"></p>
+        <div id="temas" role="radiogroup" aria-label="En qué vas a trabajar"></div>
+        <button id="empezar" class="grande color" type="button">Empezar</button>
+      </div>
+
+      <div data-ver="foco pausa hecho vuelve" class="bloque">
+        <div aria-live="polite"><h2 id="tema"></h2><p id="lema" class="suave"></p></div>
+        <div id="serie" role="img"><i></i><i></i><i></i><i></i></div>
+        <div data-ver="foco pausa" class="botones"><button id="pausar" class="grande color" type="button">Pausar</button><button id="parar" class="grande" type="button">Terminar</button></div>
+        <div data-ver="hecho" class="botones"><button id="descansar" class="grande color" type="button">Descansar</button><button id="mas" class="grande" type="button">5 min más</button></div>
+        <div data-ver="vuelve" class="botones"><button id="otra" class="grande color" type="button">Empezar</button><button id="acabar" class="grande" type="button">Terminar por hoy</button></div>
+        <button data-ver="hecho" id="dejar" class="enlace-boton" type="button">Terminar por hoy</button>
+      </div>
+    </div>
+  </div>
+  <button id="cerrar-foco" class="redondo" type="button" aria-label="Volver al panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+</section>
 
 <div id="velo" hidden></div>
 <section id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo" hidden>
@@ -84,7 +126,7 @@
     </div>
 
     <div data-vista="atajos" hidden>
-      <p>El iPhone lee Moodle directamente. Al volver del atajo, toca Pegar entregas.</p>
+      <p>El iPhone lee Moodle directamente. Al volver del atajo, toca Pegar.</p>
       <p>En la app Atajos, crea uno llamado <b>Sincronizar Moodle</b> con estas acciones:</p>
       <ol>
         <li>Obtener contenido de URL, con tu enlace de Moodle</li>
@@ -100,7 +142,7 @@
       </form>
     </div>
 
-    <p class="nota">Toca una entrega para marcarla como entregada, y otra vez para deshacerlo.</p>
+    <p class="nota">Toca un examen o una entrega para marcarlo como hecho, y otra vez para deshacerlo.</p>
     <button id="borrar" class="secundario" type="button">Borrar clave y entregas de este iPhone</button>
     <p class="nota">Tiempo en Madrid: datos de Open-Meteo.com (CC BY 4.0).</p>
   </div>
