@@ -112,6 +112,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .cuerpo [data-vista] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .cuerpo ol { padding-left: 22px; display: grid; gap: 4px; }
 .nota { font-size: 14px; color: var(--muted); }
+.enlace { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--faint); }
 .selector { display: grid; grid-template-columns: 1fr 1fr; background: #000; border-radius: 999px; padding: 3px; }
 .selector button { min-height: 44px; border-radius: 999px; font-weight: 600; color: var(--muted); }
 .selector [aria-checked=true] { background: var(--raised); color: var(--text); }

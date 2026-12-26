@@ -296,6 +296,7 @@ addEventListener("keydown", (e) => { if (e.key === "Escape" && !hoja.hidden) cer
 function pintarAjustes() {
   for (const b of document.querySelectorAll("[data-modo]")) { const s = b.dataset.modo === modo(); b.setAttribute("aria-checked", s); b.tabIndex = s ? 0 : -1; }
   for (const v of document.querySelectorAll("[data-vista]")) v.hidden = v.dataset.vista !== modo();
+  $("crear").href = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({ name: "Panel iPhone X", description: "Sincronizar entregas de Moodle", target_name: REPO.split("/")[0], expires_in: "300", contents: "read", actions: "write" });
   $("clave").placeholder = mem.get("clave") ? "Clave guardada" : "github_pat_…";
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   $("aviso-inicio").hidden = !ios || navigator.standalone === true;
