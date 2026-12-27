@@ -1,6 +1,7 @@
 import { $, mem, Muelle, pulsable } from "./base.js";
 import { ICONOS } from "./iconos.js";
 import { iniciarFoco } from "./pomodoro.js";
+import { iniciarEnchufes, pintarEnchufes } from "./enchufes.js";
 import { leerCalendario, leerFechas, periodo, vigente, describir, hora, diaLargo, mayus, numDia, partes } from "./entregas.js";
 
 const anfitrion = location.hostname;
@@ -235,6 +236,7 @@ function pintarAjustes() {
   for (const v of document.querySelectorAll("[data-vista]")) v.hidden = v.dataset.vista !== modo();
   $("crear").href = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({ name: "Panel iPhone X", description: "Sincronizar entregas de Moodle", target_name: REPO.split("/")[0], expires_in: "300", contents: "read", actions: "write" });
   $("clave").placeholder = mem.get("clave") ? "Clave guardada" : "github_pat_…";
+  $("vm").placeholder = mem.get("vm") ? "Clave guardada" : "Pega aquí tu clave";
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   $("aviso-inicio").hidden = !ios || navigator.standalone === true;
 }
@@ -256,8 +258,8 @@ $("form-pegar").addEventListener("submit", (e) => {
   catch { avisar(FALLOS.no_calendario, true); cerrarHoja(); }
 });
 $("borrar").addEventListener("click", () => {
-  for (const k of ["clave", "entregas", "examenes", "periodos", "hechas", "sincronizado", "tiempo"]) mem.del(k);
-  aviso = null; firma = ""; pintarAjustes(); reloj(); $("clave-ayuda").textContent = "Borrado. Para usarlo otra vez, guarda una clave nueva.";
+  for (const k of ["clave", "entregas", "examenes", "periodos", "hechas", "sincronizado", "tiempo", "vm", "enchufes", "encendidos"]) mem.del(k);
+  aviso = null; firma = ""; pintarAjustes(); pintarEnchufes(); reloj(); $("clave-ayuda").textContent = "Borrado. Para usarlo otra vez, guarda una clave nueva.";
 });
 
 /* ---------- Reposo y arranque ---------- */
@@ -275,5 +277,6 @@ document.addEventListener("visibilitychange", () => {
 });
 for (const b of document.querySelectorAll(".primario, .secundario, .redondo")) pulsable(b);
 iniciarFoco(pendientes);
+iniciarEnchufes(avisar);
 boton(); reloj(); actividad();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

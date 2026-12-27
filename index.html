@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://api.open-meteo.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://api.open-meteo.com https://api-v3.voicemonkey.io; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#000000">
@@ -17,6 +17,7 @@
 <link rel="icon" href="icono-180.png">
 <link rel="stylesheet" href="panel.css">
 <link rel="stylesheet" href="pomodoro.css">
+<link rel="stylesheet" href="enchufes.css">
 </head>
 <body>
 <main id="panel">
@@ -41,6 +42,8 @@
     <ul id="lista"></ul>
     <p id="vacio" hidden></p>
   </section>
+
+  <section id="enchufes" aria-label="Enchufes" hidden></section>
 
   <section class="pie" aria-label="Pomodoro y ajustes">
     <button id="abrir-foco" class="tarjeta" type="button" data-color="foco">
@@ -142,8 +145,19 @@
       </form>
     </div>
 
+    <h3>Enchufes</h3>
+    <form id="form-vm">
+      <label for="vm">Clave de Voice Monkey</label>
+      <div class="campo">
+        <input id="vm" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="vm-ayuda">
+        <button class="primario" type="submit">Guardar</button>
+      </div>
+      <p id="vm-ayuda" class="nota" role="status">Se guarda solo en este iPhone. Si añades enchufes, toca Guardar con la casilla vacía para buscarlos.</p>
+    </form>
+    <p class="nota">El panel recuerda la última orden que dio. Si cambias un enchufe desde otra app, quizá tengas que tocar dos veces.</p>
+
     <p class="nota">Toca un examen o una entrega para marcarlo como hecho, y otra vez para deshacerlo.</p>
-    <button id="borrar" class="secundario" type="button">Borrar clave y entregas de este iPhone</button>
+    <button id="borrar" class="secundario" type="button">Borrar claves y entregas de este iPhone</button>
     <p class="nota">Tiempo en Madrid: datos de Open-Meteo.com (CC BY 4.0).</p>
   </div>
 </section>
