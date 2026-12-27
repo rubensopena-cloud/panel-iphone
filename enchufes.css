@@ -12,6 +12,18 @@
 .dos strong { font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dos span { font-size: 13px; line-height: 1.3; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .enchufe.duda .ficha { background: var(--examen); color: #2b0703; }
+
+/* Órdenes sueltas: arriba qué, abajo qué hace al tocarlo */
+#enchufes.ordenes { grid-auto-flow: row; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) minmax(0, .84fr); gap: 8px; overflow: visible; }
+#enchufes.ordenes:not(:has(> :nth-child(3):last-child)) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); overflow-x: auto; }
+.orden { min-height: 58px; padding: 8px 10px 8px 13px; border-radius: 20px; background: var(--tarjeta); display: grid; align-content: center; min-width: 0; will-change: transform; transition: background-color .4s; }
+.orden:focus-visible { outline-offset: -3px; }
+.orden strong { font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.orden span { font-size: 14px; line-height: 1.3; font-weight: 500; color: #ffd60a; white-space: nowrap; }
+.orden.apaga { padding-right: 6px; } .orden.apaga span { color: var(--examen); }
+.orden.hecha-ya { background: #3b3410; } .orden.apaga.hecha-ya, .orden.duda { background: #46211e; }
+.orden[aria-busy=true] span { opacity: .7; }
+
 .cuerpo h3 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin-top: 6px; }
 
 .con-enchufes #panel { grid-template: "ahora agenda" minmax(0, 1fr) "enchufes agenda" auto "pie agenda" auto / minmax(0, 45fr) minmax(0, 55fr); gap: 10px var(--hueco); }
@@ -24,6 +36,6 @@
 @media (orientation: portrait) {
   .con-enchufes #panel { grid-template: "ahora" auto "agenda" minmax(0, 1fr) "enchufes" auto "pie" auto / minmax(0, 1fr); }
   .con-enchufes #hora { font-size: min(32.5vw, 20vh); }
-  .enchufe { min-height: 64px; }
+  .enchufe, .orden { min-height: 64px; }
 }
-@media (prefers-reduced-motion: reduce) { .ficha { transition: none; } .enchufe[aria-busy=true] .ficha { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ficha, .orden { transition: none; } .enchufe[aria-busy=true] .ficha { animation: none; } }

@@ -52,11 +52,14 @@ export async function buscarEnchufes() {
 /* ---------- Botones ---------- */
 const ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v4.5M15 3v4.5M6.5 7.5h11v3.6a5.5 5.5 0 0 1-11 0zM12 16.6V21"/></svg>';
 const ocupados = new Set();
+const nota = {}; // Lo que dice cada botón justo después de tocarlo.
 let decir = () => {}, dudas = null;
 
 export function pintarEnchufes() {
-  const lista = mem.get("vm") ? mem.get("enchufes") ?? [] : [], estados = mem.get("encendidos") ?? {}, caja = $("enchufes");
+  const lista = mem.get("vm") ? mem.get("enchufes") ?? [] : [], sueltos = lista.some((e) => e.todo), estados = mem.get("encendidos") ?? {}, caja = $("enchufes");
   caja.hidden = !lista.length; document.body.classList.toggle("con-enchufes", !!lista.length);
+  caja.classList.toggle("ordenes", sueltos);
+  if (sueltos) return pintarOrdenes(lista, caja);
   const firma = lista.map((e) => e.nombre).join("|");
   if (caja.dataset.firma !== firma) {
     caja.dataset.firma = firma;
@@ -74,6 +77,35 @@ export function pintarEnchufes() {
     b.querySelector("strong").textContent = duda ? "¿Apagar?" : n;
     b.querySelector(".dos span").textContent = duda ? (lista.find((e) => e.nombre === n).todo ? "Se apaga todo" : "Toca otra vez") : n in estados ? (on ? "Encendido" : "Apagado") : "Encender";
   }
+}
+/* Con «Apagar todo» cada botón es una orden suelta. Alexa no avisa de los cambios, así que no se enseña un estado que podría ser falso. */
+function pintarOrdenes(lista, caja) {
+  const ordenes = [...lista.map((e) => ({ id: e.on, nombre: e.nombre, hace: "Encender" })), { id: lista.find((e) => e.todo).off, nombre: "Todo", hace: "Apagar" }];
+  const firma = "o|" + ordenes.map((o) => o.id + o.nombre).join("|");
+  if (caja.dataset.firma !== firma) {
+    caja.dataset.firma = firma;
+    caja.replaceChildren(...ordenes.map((o) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = `orden ${o.hace === "Apagar" ? "apaga" : "enciende"}`; b.innerHTML = "<strong></strong><span></span>";
+      b.addEventListener("click", () => mandar(o));
+      return pulsable(b, 0.95);
+    }));
+  }
+  ordenes.forEach((o, i) => {
+    const b = caja.children[i], duda = dudas === o.id;
+    b.classList.toggle("duda", duda); b.classList.toggle("hecha-ya", nota[o.id] === "Hecho"); b.setAttribute("aria-busy", ocupados.has(o.id));
+    b.setAttribute("aria-label", duda ? "Confirmar apagar todo" : o.hace === "Apagar" ? "Apagar todo" : `Encender ${o.nombre}`);
+    b.children[0].textContent = duda ? "¿Todo?" : o.nombre;
+    b.children[1].textContent = duda ? "Confirmar" : ocupados.has(o.id) ? "Enviando" : nota[o.id] ?? o.hace;
+  });
+}
+async function mandar(o) {
+  if (ocupados.has(o.id)) return;
+  if (o.hace === "Apagar" && dudas !== o.id) return dudar(o.id);
+  dudar(null); delete nota[o.id]; ocupados.add(o.id); pintarEnchufes();
+  try { await vm("/trigger", { device: o.id }); nota[o.id] = "Hecho"; setTimeout(() => { delete nota[o.id]; pintarEnchufes(); }, 2500); }
+  catch (fallo) { decir(motivo(fallo), true); }
+  finally { ocupados.delete(o.id); pintarEnchufes(); }
 }
 function dudar(n) {
   dudas = n; clearTimeout(dudar.id); pintarEnchufes();
