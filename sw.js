@@ -1,5 +1,5 @@
 // Guarda la app para que abra sin conexión. No toca Moodle, GitHub ni el tiempo.
-const CACHE = "panel-5";
+const CACHE = "panel-6";
 const ARCHIVOS = ["./", "panel.css", "pomodoro.css", "enchufes.css", "panel.js", "base.js", "pomodoro.js", "enchufes.js", "iconos.js", "entregas.js", "manifest.webmanifest", "icono-180.png"];
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS))); });
 self.addEventListener("activate", (e) => e.waitUntil(
