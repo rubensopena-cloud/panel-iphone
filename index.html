@@ -45,10 +45,13 @@
 
   <section id="enchufes" aria-label="Enchufes" hidden></section>
 
-  <section class="pie" aria-label="Pomodoro y ajustes">
+  <section class="pie" aria-label="Pomodoro, pantalla y ajustes">
     <button id="abrir-foco" class="tarjeta" type="button" data-color="foco">
       <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17"/><circle id="mini" cx="22" cy="22" r="17" pathLength="100" transform="rotate(-90 22 22)"/></svg>
       <span><strong id="tarjeta-titulo">Pomodoro</strong><span id="tarjeta-texto"></span></span>
+    </button>
+    <button id="apagar-pantalla" class="redondo" type="button" aria-label="Apagar pantalla">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2z"/></svg>
     </button>
     <button id="ajustes" class="redondo" type="button" aria-label="Ajustes">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h8M16.5 8H20M4 16h3.5M12 16h8"/><circle cx="14.2" cy="8" r="2.3"/><circle cx="9.8" cy="16" r="2.3"/></svg>
@@ -161,6 +164,7 @@
     <p class="nota">Tiempo en Madrid: datos de Open-Meteo.com (CC BY 4.0).</p>
   </div>
 </section>
+<div id="negro" role="button" tabindex="-1" aria-label="Encender pantalla" hidden></div>
 <script type="module" src="panel.js"></script>
 </body>
 </html>

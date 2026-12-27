@@ -262,6 +262,22 @@ $("borrar").addEventListener("click", () => {
   aviso = null; firma = ""; pintarAjustes(); pintarEnchufes(); reloj(); $("clave-ayuda").textContent = "Borrado. Para usarlo otra vez, guarda una clave nueva.";
 });
 
+/* ---------- Pantalla en negro ---------- */
+const negro = $("negro");
+function apagarPantalla() {
+  clearTimeout(negro.quita); negro.hidden = false; negro.offsetWidth; negro.classList.add("puesto"); negro.focus({ preventScroll: true });
+}
+function encenderPantalla() {
+  if (!negro.classList.contains("puesto")) return;
+  reloj(); actividad(); negro.classList.remove("puesto");
+  // Sigue delante un instante para que ese toque no pulse nada de lo que hay debajo.
+  negro.quita = setTimeout(() => { negro.hidden = true; $("apagar-pantalla").focus({ preventScroll: true }); }, 400);
+}
+$("apagar-pantalla").addEventListener("click", apagarPantalla);
+negro.addEventListener("pointerdown", encenderPantalla);
+negro.addEventListener("keydown", encenderPantalla);
+document.addEventListener("panel:despierta", encenderPantalla);
+
 /* ---------- Reposo y arranque ---------- */
 function actividad() {
   document.body.classList.remove("reposo"); clearTimeout(actividad.id);

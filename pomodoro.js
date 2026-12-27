@@ -81,7 +81,7 @@ function pintar() {
 
   // Tarjeta del panel
   texto("tarjeta-titulo", corre ? (e.fase === "foco" ? (e.tema ? corto(e.tema.t) : "Concentración") : "Descanso") : "Pomodoro");
-  texto("tarjeta-texto", corre ? (e.fin ? `Quedan ${reloj(resta)}` : `En pausa, ${reloj(resta)}`) : e.fase === "hecho" ? "Sesión terminada" : hoyMin() ? `Hoy ${rato(hoyMin())}` : "Empezar a concentrarse");
+  texto("tarjeta-texto", corre ? (e.fin ? `Quedan ${reloj(resta)}` : `En pausa, ${reloj(resta)}`) : e.fase === "hecho" ? "Sesión terminada" : hoyMin() ? `Hoy ${rato(hoyMin())}` : "Empezar");
   $("mini").style.strokeDasharray = `${(corre ? resta / e.total : 1) * 100} 100`;
   $("abrir-foco").dataset.color = e.fase === "pausa" ? "descanso" : "foco";
 
@@ -109,6 +109,7 @@ function pintarTemas(e) {
 /* ---------- Fases: nada empieza solo, siempre decides tú ---------- */
 function arrancar(fase, min) { prepararSonido(); poner({ fase, total: min * MIN, queda: min * MIN, fin: Date.now() + min * MIN }); calma(); }
 function terminarFase(e) {
+  document.dispatchEvent(new Event("panel:despierta"));
   if (e.fase === "foco") { apuntar(Math.round(e.total / MIN)); mem.set("foco", { ...e, fase: "hecho", fin: 0, queda: 0, serie: e.extra ? e.serie : e.serie + 1, extra: false }); sonar([523, 659, 784]); }
   else { mem.set("foco", { ...e, fase: "vuelve", fin: 0, queda: 0 }); sonar([784, 659]); }
   abrir(); pintar(); calma();

@@ -70,7 +70,7 @@ button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke
 #vacio { padding: 8px 18px 20px; font-size: 16px; color: var(--suave); max-width: 36ch; }
 
 /* Pie: pomodoro y ajustes */
-.pie { grid-area: pie; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.pie { grid-area: pie; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
 #abrir-foco { --tono: #ff7d6b; display: flex; align-items: center; gap: 13px; padding: 11px 16px 11px 12px; min-height: 68px; will-change: transform; }
 #abrir-foco[data-color=descanso] { --tono: #4fd8b5; }
 #abrir-foco svg { width: 46px; height: 46px; }
@@ -93,6 +93,10 @@ button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke
 /* Reposo: sin tocarlo un rato, baja el brillo de lo que no cambia para cuidar la pantalla */
 .pie, #sincronizar { transition: opacity .8s; }
 .reposo .pie, .reposo #sincronizar { opacity: .55; }
+
+/* Pantalla en negro: en una OLED son píxeles apagados. El iPhone no se bloquea y un toque la devuelve. */
+#negro { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 0; outline: none; transition: opacity .18s; touch-action: none; }
+#negro.puesto { opacity: 1; transition-duration: .4s; }
 
 /* Ajustes */
 #velo { position: fixed; inset: 0; background: #000; opacity: 0; }
